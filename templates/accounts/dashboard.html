@@ -1,0 +1,161 @@
+{% extends "base/app_shell.html" %}
+{% load static %}
+
+{% block title %}Dashboard – VocabVault{% endblock %}
+
+{% block main_content %}
+<style>
+  .dash-hero {
+    text-align: center;
+    padding: 2rem 1rem 1.5rem;
+    background: var(--bg-glass);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-xl);
+    backdrop-filter: blur(12px);
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .dash-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(112,184,245,0.12), transparent 70%);
+  }
+  .dash-title { font-size: clamp(1.6rem,4vw,2.4rem); font-weight: 800; }
+  .dash-badges { display: flex; justify-content: center; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
+    color: white;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    padding: 1.75rem 1.5rem;
+    border-radius: var(--radius-lg);
+    color: white;
+    text-align: center;
+    cursor: default;
+    transition: var(--ease-pop);
+    min-height: 170px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .stat-card:hover { transform: translateY(-8px) scale(1.02); box-shadow: var(--shadow-lg); }
+  .stat-icon { font-size: 1.5rem; margin-bottom: 0.75rem; opacity: 0.9; }
+  .stat-val { font-size: 2.4rem; font-weight: 800; line-height: 1; margin-bottom: 0.3rem; }
+  .stat-label { font-size: 0.85rem; opacity: 0.85; font-weight: 500; }
+
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .action-card {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    border-radius: var(--radius-lg);
+    text-decoration: none;
+    color: white;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: var(--ease-pop);
+  }
+  .action-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+  .action-icon {
+    width: 42px; height: 42px; border-radius: var(--radius-md);
+    background: rgba(255,255,255,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .action-card.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+</style>
+
+<!-- Hero greeting -->
+<div class="dash-hero">
+  <div style="position:relative;z-index:1;">
+    <h1 class="dash-title text-grad">
+      Welcome back, {{ request.user.first_name }}! 👋
+    </h1>
+    <p style="color:var(--text-secondary);margin-top:0.5rem;">Ready to grow your German vocabulary?</p>
+    <div class="dash-badges">
+      <span class="badge" style="background:linear-gradient(135deg,#7ED8C7,#4A7C9D);">
+        🔥 {{ request.user.streak_days }} day streak
+      </span>
+      <span class="badge" style="background:linear-gradient(135deg,#B8A9E8,#70B8F5);">
+        ⭐ Level {{ request.user.level }}
+      </span>
+      <span class="badge" style="background:linear-gradient(135deg,#FFB84D,#FF9A56);">
+        ⚡ {{ request.user.xp }} XP
+      </span>
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card" style="background:linear-gradient(135deg,#70B8F5,#4A90D9);">
+    <div class="stat-icon"><i class="fas fa-book"></i></div>
+    <div class="stat-val">{{ stats.word_count }}</div>
+    <div class="stat-label">Words in Vault</div>
+  </div>
+  <div class="stat-card" style="background:linear-gradient(135deg,#FFB84D,#E69840);">
+    <div class="stat-icon"><i class="fas fa-bolt"></i></div>
+    <div class="stat-val">{{ stats.xp }}</div>
+    <div class="stat-label">Total XP</div>
+  </div>
+  <div class="stat-card" style="background:linear-gradient(135deg,#7ED8C7,#5AB0A0);">
+    <div class="stat-icon"><i class="fas fa-fire"></i></div>
+    <div class="stat-val">{{ stats.streak }}</div>
+    <div class="stat-label">Day Streak</div>
+  </div>
+  <div class="stat-card" style="background:linear-gradient(135deg,#B8A9E8,#9A8BC8);">
+    <div class="stat-icon"><i class="fas fa-star"></i></div>
+    <div class="stat-val">{{ stats.level }}</div>
+    <div class="stat-label">Level</div>
+  </div>
+</div>
+
+<!-- Quick actions -->
+<h2 style="font-size:1.2rem;font-weight:700;margin-bottom:1rem;">Quick Actions</h2>
+<div class="actions-grid">
+  <a href="{% url 'vocabulary:note_create' %}" class="action-card" style="background:var(--grad-cta);">
+    <div class="action-icon"><i class="fas fa-plus"></i></div>
+    <div>
+      <div>Add New Word</div>
+      <div style="font-size:0.75rem;opacity:0.85;font-weight:400;">Expand your vault</div>
+    </div>
+  </a>
+  <a href="{% url 'vocabulary:vault' %}" class="action-card" style="background:var(--grad-brand);">
+    <div class="action-icon"><i class="fas fa-vault"></i></div>
+    <div>
+      <div>Browse Vault</div>
+      <div style="font-size:0.75rem;opacity:0.85;font-weight:400;">{{ stats.word_count }} words waiting</div>
+    </div>
+  </a>
+  <a href="#" class="action-card disabled" style="background:linear-gradient(135deg,#7ED8C7,#5AB0A0);">
+    <div class="action-icon"><i class="fas fa-clone"></i></div>
+    <div>
+      <div>Flashcards</div>
+      <div style="font-size:0.75rem;opacity:0.85;font-weight:400;">Coming soon</div>
+    </div>
+  </a>
+  <a href="#" class="action-card disabled" style="background:linear-gradient(135deg,#B8A9E8,#9A8BC8);">
+    <div class="action-icon"><i class="fas fa-gamepad"></i></div>
+    <div>
+      <div>Take a Quiz</div>
+      <div style="font-size:0.75rem;opacity:0.85;font-weight:400;">Coming soon</div>
+    </div>
+  </a>
+</div>
+{% endblock %}

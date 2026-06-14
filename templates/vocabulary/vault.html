@@ -1,0 +1,251 @@
+{% extends "base/app_shell.html" %}
+{% load static %}
+
+{% block title %}My Vault – VocabVault{% endblock %}
+
+{% block main_content %}
+<style>
+  /* ── Vault page styles ──────────────────────────────────────────────── */
+  .vault-header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;
+  }
+  .vault-title { font-size: 1.8rem; font-weight: 800; }
+
+  /* Search bar */
+  .search-bar {
+    display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;
+    background: var(--bg-card); border: 1px solid var(--border-glass);
+    border-radius: var(--radius-lg); padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .search-bar input, .search-bar select {
+    background: none; border: none; outline: none;
+    color: var(--text-primary); font-size: 0.9rem;
+  }
+  .search-bar input { flex: 1; min-width: 200px; }
+  .search-bar select { color: var(--text-secondary); cursor: pointer; }
+
+  /* Filter chips */
+  .filter-chips { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .chip {
+    padding: 4px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    border: 1px solid var(--border-glass); background: var(--bg-card);
+    color: var(--text-secondary); cursor: pointer; text-decoration: none;
+    transition: var(--ease-ui);
+  }
+  .chip:hover, .chip.active { background: var(--grad-brand); color: white; border-color: transparent; }
+
+  /* Word grid */
+  .word-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.25rem;
+  }
+
+  /* Word card */
+  .word-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    transition: var(--ease-pop);
+    position: relative;
+  }
+  .word-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+
+  .word-main { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; }
+  .word-text { font-size: 1.25rem; font-weight: 800; }
+  .word-trans { color: var(--text-secondary); font-size: 0.9rem; margin-top: 2px; }
+  .word-diff {
+    font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .diff-1 { background:rgba(126,216,198,0.2); color:#2e7d6b; }
+  .diff-2 { background:rgba(255,184,77,0.2);  color:#9c6400; }
+  .diff-3 { background:rgba(255,107,107,0.2); color:#c0392b; }
+
+  .word-meta { color: var(--text-secondary); font-size: 0.82rem; margin-top: 0.75rem; line-height: 1.5; }
+  .word-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0.75rem; }
+
+  .word-actions {
+    display: flex; gap: 0.5rem; margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-glass);
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 1rem;
+    color: var(--text-secondary);
+  }
+  .empty-state i { font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.4; }
+  .empty-state h3 { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--text-primary); }
+
+  /* Inline add-word panel */
+  .add-panel {
+    background: var(--bg-card);
+    border: 1px dashed var(--clr-blue);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+  .add-panel.open { display: block; }
+  .add-panel h3 { font-weight: 700; margin-bottom: 1rem; color: var(--clr-blue-deep); }
+  .add-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .add-form-group { margin-bottom: 0.75rem; }
+  .add-form-group label { display:block; font-size:0.8rem; font-weight:600; margin-bottom:4px; }
+</style>
+
+<!-- Header -->
+<div class="vault-header">
+  <div>
+    <h1 class="vault-title">🔐 My Vocab Vault</h1>
+    <p style="color:var(--text-secondary);font-size:0.9rem;">{{ notes|length }} word{{ notes|length|pluralize }} stored</p>
+  </div>
+  <div style="display:flex;gap:0.75rem;">
+    <button onclick="document.getElementById('add-panel').classList.toggle('open')"
+            class="btn btn-ghost">
+      <i class="fas fa-plus"></i> Quick Add
+    </button>
+    <a href="{% url 'vocabulary:note_create' %}" class="btn btn-cta">
+      <i class="fas fa-plus-circle"></i> Add Word
+    </a>
+  </div>
+</div>
+
+<!-- Inline quick-add panel -->
+<div class="add-panel" id="add-panel">
+  <h3>Quick Add</h3>
+  <form method="post" action="{% url 'vocabulary:note_create' %}">
+    {% csrf_token %}
+    <div class="add-form-row">
+      <div class="add-form-group">
+        <label>German Word *</label>
+        <input name="word" class="field" placeholder="e.g. Freude" required />
+      </div>
+      <div class="add-form-group">
+        <label>Translation *</label>
+        <input name="translation" class="field" placeholder="e.g. Joy" required />
+      </div>
+    </div>
+    <div class="add-form-row">
+      <div class="add-form-group">
+        <label>Tags</label>
+        <input name="tag_input" class="field" placeholder="e.g. emotions, A1" />
+      </div>
+      <div class="add-form-group">
+        <label>Difficulty</label>
+        <select name="difficulty" class="field">
+          <option value="1">Easy</option>
+          <option value="2" selected>Medium</option>
+          <option value="3">Hard</option>
+        </select>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-brand">
+      <i class="fas fa-save"></i> Save to Vault
+    </button>
+  </form>
+</div>
+
+<!-- Search & Filter -->
+<form method="get" class="search-bar">
+  <i class="fas fa-search" style="color:var(--text-secondary);"></i>
+  <input type="text" name="q" placeholder="Search words…" value="{{ query }}" />
+  <select name="difficulty" onchange="this.form.submit()">
+    <option value="">All difficulties</option>
+    <option value="1" {% if diff_filter == '1' %}selected{% endif %}>Easy</option>
+    <option value="2" {% if diff_filter == '2' %}selected{% endif %}>Medium</option>
+    <option value="3" {% if diff_filter == '3' %}selected{% endif %}>Hard</option>
+  </select>
+  <button type="submit" class="btn btn-brand" style="padding:0.4rem 1rem;">Search</button>
+  {% if query or tag_filter or diff_filter %}
+    <a href="{% url 'vocabulary:vault' %}" class="btn btn-ghost" style="padding:0.4rem 1rem;">Clear</a>
+  {% endif %}
+</form>
+
+<!-- Tag filter chips -->
+{% if all_tags %}
+  <div class="filter-chips">
+    <a href="{% url 'vocabulary:vault' %}" class="chip {% if not tag_filter %}active{% endif %}">All</a>
+    {% for tag in all_tags %}
+      <a href="?tag={{ tag.name }}" class="chip {% if tag_filter == tag.name %}active{% endif %}">
+        {{ tag.name }}
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- Word grid -->
+{% if notes %}
+  <div class="word-grid">
+    {% for note in notes %}
+      <div class="word-card fade-in" style="animation-delay:{{ forloop.counter0|floatformat:2 }}00ms;">
+        <div class="word-main">
+          <div>
+            <div class="word-text">{{ note.word }}</div>
+            <div class="word-trans">{{ note.translation }}</div>
+          </div>
+          <span class="word-diff diff-{{ note.difficulty }}">
+            {{ note.get_difficulty_display }}
+          </span>
+        </div>
+
+        {% if note.example_sentence %}
+          <p class="word-meta"><em>"{{ note.example_sentence }}"</em></p>
+        {% elif note.definition %}
+          <p class="word-meta">{{ note.definition|truncatechars:80 }}</p>
+        {% endif %}
+
+        {% if note.tags.all %}
+          <div class="word-tags">
+            {% for tag in note.tags.all %}
+              <span class="tag-pill">{{ tag.name }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="word-actions">
+          <a href="{% url 'vocabulary:note_edit' note.pk %}" class="btn btn-ghost" style="padding:0.4rem 0.9rem;font-size:0.82rem;">
+            <i class="fas fa-edit"></i> Edit
+          </a>
+          <form method="post" action="{% url 'vocabulary:note_delete' note.pk %}"
+                onsubmit="return confirm('Remove {{ note.word }} from vault?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" style="padding:0.4rem 0.9rem;font-size:0.82rem;">
+              <i class="fas fa-trash"></i>
+            </button>
+          </form>
+          {% if note.accuracy is not None %}
+            <span style="margin-left:auto;font-size:0.78rem;color:var(--text-secondary);align-self:center;">
+              {{ note.accuracy }}% accuracy
+            </span>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+{% else %}
+  <div class="empty-state">
+    <i class="fas fa-vault"></i>
+    <h3>Your vault is empty</h3>
+    <p>
+      {% if query or tag_filter %}
+        No words match your search. <a href="{% url 'vocabulary:vault' %}" style="color:var(--clr-blue);">Clear filters</a>
+      {% else %}
+        Start building your vocabulary!
+      {% endif %}
+    </p>
+    {% if not query and not tag_filter %}
+      <a href="{% url 'vocabulary:note_create' %}" class="btn btn-cta" style="margin-top:1.5rem;">
+        <i class="fas fa-plus"></i> Add Your First Word
+      </a>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% endblock %}

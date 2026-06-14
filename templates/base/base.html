@@ -1,0 +1,60 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}VocabVault{% endblock %}</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <!-- Design System (shared tokens, utilities, animations) -->
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}" />
+
+  <!-- Per-page extra CSS -->
+  {% block extra_css %}{% endblock %}
+</head>
+
+<body class="light">
+  <!--
+    NOTE FOR DEVELOPERS:
+    Every page inherits this body. If you need page-specific layout
+    (sidebar, navbar, full-bleed canvas), override {% block body %}.
+    Otherwise, just fill {% block content %}.
+  -->
+
+  {% block body %}
+    <!-- Dark/Light toggle (present on every page) -->
+    <button class="mode-toggle" onclick="toggleMode()" aria-label="Toggle theme">
+      <span class="toggle-icon">🌙</span>
+    </button>
+
+    <!-- Flash messages -->
+    {% if messages %}
+      <div class="message-list" style="position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:999;min-width:320px;">
+        {% for msg in messages %}
+          <div class="message {{ msg.tags }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  {% endblock %}
+
+  <!-- Scroll to top FAB -->
+  <button class="fab-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top">
+    <i class="fas fa-arrow-up"></i>
+  </button>
+
+  <!-- Shared JS (theme toggle, helpers) -->
+  <script src="{% static 'js/theme.js' %}"></script>
+
+  <!-- Per-page extra JS -->
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

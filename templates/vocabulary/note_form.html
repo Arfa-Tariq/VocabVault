@@ -1,0 +1,179 @@
+{% extends "base/app_shell.html" %}
+{% load static %}
+
+{% block title %}{{ action }} Word – VocabVault{% endblock %}
+
+{% block main_content %}
+<style>
+  .form-page { max-width: 700px; }
+  .form-page-header { margin-bottom: 2rem; }
+  .form-page-header h1 { font-size: 1.8rem; font-weight: 800; }
+  .form-page-header p   { color: var(--text-secondary); margin-top: 0.25rem; }
+
+  .form-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-xl);
+    padding: 2rem;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .form-section { margin-bottom: 1.5rem; }
+  .form-section-title {
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--clr-blue-deep);
+    margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 0.4rem;
+  }
+  .form-section-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border-glass);
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label {
+    display: block; font-size: 0.85rem; font-weight: 600;
+    margin-bottom: 0.4rem; color: var(--text-primary);
+  }
+  .form-group .required { color: var(--clr-orange); }
+  .field-error { color: #FF6B6B; font-size: 0.78rem; margin-top: 4px; }
+  .field-help  { color: var(--text-secondary); font-size: 0.78rem; margin-top: 4px; }
+
+  /* Difficulty picker */
+  .diff-picker { display: flex; gap: 0.75rem; }
+  .diff-option { display: none; }
+  .diff-label {
+    flex: 1;
+    text-align: center;
+    padding: 0.6rem;
+    border-radius: var(--radius-md);
+    border: 2px solid var(--border-glass);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: var(--ease-ui);
+    color: var(--text-secondary);
+  }
+  .diff-option:checked + .diff-label {
+    border-color: var(--clr-blue);
+    background: rgba(112,184,245,0.12);
+    color: var(--clr-blue-deep);
+  }
+  .diff-option[value="1"]:checked + .diff-label { border-color: var(--clr-mint);   background: rgba(126,216,198,0.15); color: #2e7d6b; }
+  .diff-option[value="3"]:checked + .diff-label { border-color: #FF6B6B;           background: rgba(255,107,107,0.12); color: #c0392b; }
+
+  .form-actions {
+    display: flex; gap: 1rem; padding-top: 1.5rem;
+    border-top: 1px solid var(--border-glass);
+    flex-wrap: wrap;
+  }
+</style>
+
+<div class="form-page fade-in">
+  <!-- Breadcrumb -->
+  <nav style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:1rem;">
+    <a href="{% url 'vocabulary:vault' %}" style="color:var(--clr-blue);text-decoration:none;">Vault</a>
+    <span style="margin:0 6px;">›</span>
+    <span>{{ action }} Word</span>
+  </nav>
+
+  <div class="form-page-header">
+    <h1>
+      {% if action == 'Add' %}
+        <i class="fas fa-plus-circle" style="color:var(--clr-gold);"></i> Add New Word
+      {% else %}
+        <i class="fas fa-edit" style="color:var(--clr-blue);"></i> Edit: {{ note.word }}
+      {% endif %}
+    </h1>
+    <p>
+      {% if action == 'Add' %}
+        Every word you add is one step closer to fluency.
+      {% else %}
+        Update your vocabulary note below.
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="form-card">
+    <form method="post">
+      {% csrf_token %}
+
+      <!-- Core fields -->
+      <div class="form-section">
+        <div class="form-section-title"><i class="fas fa-language"></i> Core</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>German Word <span class="required">*</span></label>
+            <input type="text" name="word" class="field"
+                   placeholder="e.g. Schadenfreude"
+                   value="{{ form.word.value|default:'' }}" required />
+            {% for e in form.word.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+          </div>
+          <div class="form-group">
+            <label>Translation <span class="required">*</span></label>
+            <input type="text" name="translation" class="field"
+                   placeholder="e.g. pleasure at others' misfortune"
+                   value="{{ form.translation.value|default:'' }}" required />
+            {% for e in form.translation.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Extra detail -->
+      <div class="form-section">
+        <div class="form-section-title"><i class="fas fa-info-circle"></i> Details</div>
+        <div class="form-group">
+          <label>Definition</label>
+          <textarea name="definition" class="field" rows="2"
+                    placeholder="Optional: a fuller explanation of the word">{{ form.definition.value|default:'' }}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Example Sentence</label>
+          <textarea name="example_sentence" class="field" rows="2"
+                    placeholder="e.g. Er empfand Schadenfreude über seinen Misserfolg.">{{ form.example_sentence.value|default:'' }}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Personal Notes</label>
+          <textarea name="notes" class="field" rows="2"
+                    placeholder="Memory tricks, context, anything helpful…">{{ form.notes.value|default:'' }}</textarea>
+        </div>
+      </div>
+
+      <!-- Tags & difficulty -->
+      <div class="form-section">
+        <div class="form-section-title"><i class="fas fa-tag"></i> Organisation</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tags</label>
+            <input type="text" name="tag_input" class="field"
+                   placeholder="e.g. B2, emotions, chapter-5"
+                   value="{{ form.tag_input.value|default:'' }}" />
+            <p class="field-help">Comma-separated. Created automatically if new.</p>
+          </div>
+          <div class="form-group">
+            <label>Difficulty</label>
+            <div class="diff-picker">
+              {% for val, label in form.fields.difficulty.choices %}
+                <input class="diff-option" type="radio" name="difficulty"
+                       id="diff_{{ val }}" value="{{ val }}"
+                       {% if form.difficulty.value|stringformat:'s' == val|stringformat:'s' %}checked{% elif not form.difficulty.value and val == 2 %}checked{% endif %}>
+                <label class="diff-label" for="diff_{{ val }}">{{ label }}</label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-cta pulse-glow">
+          <i class="fas fa-save"></i>
+          {% if action == 'Add' %}Save to Vault{% else %}Update Word{% endif %}
+        </button>
+        <a href="{% url 'vocabulary:vault' %}" class="btn btn-ghost">
+          <i class="fas fa-times"></i> Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

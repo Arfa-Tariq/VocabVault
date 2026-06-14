@@ -1,0 +1,145 @@
+{% extends "base/base.html" %}
+{% load static %}
+
+{% block title %}Login – VocabVault{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5rem 1.5rem 2rem;
+  }
+
+  /* Floating blobs (decorative) */
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    opacity: 0.35;
+    filter: blur(40px);
+    pointer-events: none;
+    z-index: 0;
+    animation: floatAnim 8s ease-in-out infinite;
+  }
+
+  .auth-card {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 420px;
+    padding: 2.5rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .auth-header { text-align: center; margin-bottom: 2rem; }
+  .auth-header h1 { font-size: 1.8rem; font-weight: 800; }
+  .auth-header p  { color: var(--text-secondary); margin-top: 0.25rem; }
+
+  .form-group { margin-bottom: 1.2rem; }
+  .form-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+    color: var(--text-primary);
+  }
+  .form-group .field { display: block; }
+
+  .auth-footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+  .auth-footer a { color: var(--clr-blue); text-decoration: none; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block body %}
+<!-- Decorative blobs -->
+<div class="blob" style="width:300px;height:300px;background:var(--clr-blue);top:-80px;left:-80px;"></div>
+<div class="blob" style="width:200px;height:200px;background:var(--clr-purple);top:50%;right:-60px;animation-delay:3s;"></div>
+<div class="blob" style="width:250px;height:250px;background:var(--clr-mint);bottom:-80px;left:30%;animation-delay:5s;"></div>
+
+<button class="mode-toggle" onclick="toggleMode()" aria-label="Toggle theme">
+  <span class="toggle-icon">🌙</span>
+</button>
+
+<!-- Top nav -->
+<nav style="position:fixed;top:0;left:0;right:0;height:64px;z-index:50;
+            display:flex;align-items:center;padding:0 1.5rem;
+            background:var(--bg-glass);backdrop-filter:blur(16px);
+            border-bottom:1px solid var(--border-glass);">
+  <a href="{% url 'accounts:landing' %}" style="display:flex;align-items:center;gap:0.6rem;text-decoration:none;">
+    <div style="width:34px;height:34px;background:var(--grad-brand);border-radius:var(--radius-md);
+                display:flex;align-items:center;justify-content:center;color:white;">
+      <i class="fas fa-vault"></i>
+    </div>
+    <span class="text-grad" style="font-size:1.1rem;font-weight:700;">VocabVault</span>
+  </a>
+</nav>
+
+<div class="auth-page">
+  <div class="auth-card fade-in">
+    <div class="auth-header">
+      <div style="width:56px;height:56px;background:var(--grad-brand);border-radius:var(--radius-lg);
+                  display:flex;align-items:center;justify-content:center;
+                  color:white;font-size:1.4rem;margin:0 auto 1rem;" class="pulse-glow">
+        <i class="fas fa-vault"></i>
+      </div>
+      <h1 class="text-grad">Welcome back</h1>
+      <p>Sign in to your VocabVault</p>
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="message-list">
+        {% for err in form.non_field_errors %}
+          <div class="message error">{{ err }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="form-group">
+        <label for="{{ form.username.id_for_label }}">
+          <i class="fas fa-user" style="color:var(--clr-blue);margin-right:4px;"></i> Username
+        </label>
+        <input type="text" name="{{ form.username.html_name }}" id="{{ form.username.id_for_label }}"
+               class="field" placeholder="Your username" autofocus
+               value="{{ form.username.value|default:'' }}" />
+        {% for err in form.username.errors %}
+          <p style="color:#FF6B6B;font-size:0.8rem;margin-top:4px;">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.password.id_for_label }}">
+          <i class="fas fa-lock" style="color:var(--clr-blue);margin-right:4px;"></i> Password
+        </label>
+        <input type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}"
+               class="field" placeholder="Your password" />
+        {% for err in form.password.errors %}
+          <p style="color:#FF6B6B;font-size:0.8rem;margin-top:4px;">{{ err }}</p>
+        {% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-brand pulse-glow" style="width:100%;justify-content:center;padding:0.85rem;">
+        <i class="fas fa-sign-in-alt"></i> Sign In
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="{% url 'accounts:signup' %}">Sign up</a>
+    </div>
+  </div>
+</div>
+
+<script src="{% static 'js/theme.js' %}"></script>
+{% endblock %}
