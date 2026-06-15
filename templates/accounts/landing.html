@@ -1,267 +1,588 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VocabVault – Secure your words. Unlock your fluency.</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <link rel="stylesheet" href="{% static 'css/theme.css' %}" />
   <style>
-    .landing-canvas {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: hidden; }
+
+    :root {
+      --blue:   #70B8F5; --blue-d: #4A7C9D;
+      --gold:   #FFB84D; --orange: #FF9A56;
+      --mint:   #7ED8C7; --purple: #B8A9E8; --pink: #F472B6;
+      --grad-brand: linear-gradient(135deg,#70B8F5,#4A7C9D);
+      --grad-cta:   linear-gradient(135deg,#FFB84D,#FF9A56);
+      --grad-hero:  linear-gradient(135deg,#70B8F5 0%,#B8A9E8 50%,#7ED8C7 100%);
+      --ease-pop: cubic-bezier(0.175,0.885,0.32,1.275);
     }
-    .landing-nav {
-      position: fixed;
-      top: 0; left: 0; right: 0;
-      height: 64px;
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 2rem;
-      background: var(--bg-glass);
-      backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border-glass);
+
+    [data-theme="dark"] {
+      --bg: #0d0d1a; --bg2: #12122a;
+      --bg-card: rgba(255,255,255,0.04);
+      --bg-glass: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.1);
+      --text: #f0f0ff; --text-muted: #8896b3;
+      --shadow: rgba(0,0,0,0.5);
     }
-    .landing-logo {
-      display: flex; align-items: center; gap: 0.6rem; text-decoration: none;
+    [data-theme="light"] {
+      --bg: #f0ecff; --bg2: #e8e4f6;
+      --bg-card: rgba(255,255,255,0.7);
+      --bg-glass: rgba(255,255,255,0.5);
+      --border: rgba(112,184,245,0.2);
+      --text: #1a1a2e; --text-muted: #5a6478;
+      --shadow: rgba(112,184,245,0.15);
     }
-    .logo-icon {
-      width: 36px; height: 36px;
-      background: var(--grad-brand);
-      border-radius: var(--radius-md);
-      display: flex; align-items: center; justify-content: center;
-      color: white;
-    }
-    .hero {
-      position: relative;
-      z-index: 10;
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      cursor: none;
+      transition: background 0.4s ease, color 0.4s ease;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 80px 1.5rem 3rem;
-      gap: 1.5rem;
+    }
+
+    /* Cursor */
+    #cursor {
+      position: fixed; width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(112,184,245,0.85); pointer-events: none; z-index: 9999;
+      transform: translate(-50%,-50%); mix-blend-mode: screen;
+      transition: width 0.2s ease, height 0.2s ease, background 0.2s ease;
+    }
+    #cursor-glow {
+      position: fixed; width: 220px; height: 220px; border-radius: 50%;
+      background: radial-gradient(circle,rgba(112,184,245,0.07) 0%,transparent 70%);
+      pointer-events: none; z-index: 9998; transform: translate(-50%,-50%);
+    }
+
+    /* 3D canvas */
+    #vv-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      height: 68px; display: flex; align-items: center;
+      justify-content: space-between; padding: 0 2.5rem;
+      background: var(--bg-glass); backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.3s ease;
+    }
+    .nav-logo { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; flex-shrink: 0; }
+    .nav-logo-icon {
+      width: 38px; height: 38px; background: var(--grad-brand);
+      border-radius: 10px; display: flex; align-items: center;
+      justify-content: center; color: white; font-size: 1rem;
+      box-shadow: 0 4px 15px rgba(112,184,245,0.4);
+    }
+    .nav-logo-text {
+      font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; font-weight: 700;
+      background: var(--grad-hero); -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .nav-right { display: flex; align-items: center; gap: 0.75rem; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.5rem 1.25rem; border-radius: 10px;
+      font-size: 0.88rem; font-weight: 600; cursor: pointer;
+      text-decoration: none; transition: all 0.25s ease; border: none;
+    }
+    .nav-btn-ghost {
+      background: var(--bg-glass); border: 1px solid var(--border); color: var(--text);
+    }
+    .nav-btn-ghost:hover { background: rgba(112,184,245,0.15); border-color: var(--blue); color: var(--blue); }
+    .nav-btn-cta {
+      background: var(--grad-cta); color: white;
+      box-shadow: 0 4px 15px rgba(255,184,77,0.35);
+    }
+    .nav-btn-cta:hover { transform: translateY(-2px) scale(1.04); box-shadow: 0 8px 25px rgba(255,184,77,0.5); }
+    .theme-toggle {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--bg-glass); border: 1px solid var(--border);
+      color: var(--text); display: flex; align-items: center;
+      justify-content: center; cursor: pointer; font-size: 1rem;
+      transition: all 0.25s ease; flex-shrink: 0;
+    }
+    .theme-toggle:hover { background: rgba(112,184,245,0.15); border-color: var(--blue); transform: scale(1.1); }
+
+    /* HERO */
+    .hero {
+      position: relative; z-index: 10; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center;
+      padding: 100px 1.5rem 4rem; gap: 1.75rem;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 16px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 600;
+      background: rgba(112,184,245,0.12); border: 1px solid rgba(112,184,245,0.3);
+      color: var(--blue); animation: fadeUp 0.6s ease both;
     }
     .hero h1 {
-      font-size: clamp(2.5rem, 7vw, 5.5rem);
-      font-weight: 800;
-      line-height: 1.1;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(3rem,8vw,6.5rem); font-weight: 800;
+      line-height: 1.05; letter-spacing: -0.02em;
+      animation: fadeUp 0.7s 0.1s ease both;
     }
-    .hero p {
-      font-size: 1.15rem;
-      color: var(--text-secondary);
-      max-width: 520px;
-      line-height: 1.7;
+    .hero h1 .grad {
+      background: var(--grad-hero); -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent; background-clip: text;
     }
-    .hero-ctas {
-      display: flex;
-      gap: 1rem;
-      flex-wrap: wrap;
-      justify-content: center;
-      margin-top: 0.5rem;
+    .hero-sub {
+      font-size: clamp(1rem,2.5vw,1.2rem); color: var(--text-muted);
+      max-width: 540px; line-height: 1.75; animation: fadeUp 0.7s 0.2s ease both;
     }
-    .hero-ctas .btn { padding: 0.85rem 2rem; font-size: 1rem; border-radius: var(--radius-xl); }
+    .hero-ctas { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; animation: fadeUp 0.7s 0.3s ease both; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 1rem 2.2rem; border-radius: 14px; background: var(--grad-cta);
+      color: white; font-size: 1rem; font-weight: 700; text-decoration: none;
+      border: none; cursor: pointer; box-shadow: 0 8px 30px rgba(255,184,77,0.4);
+      transition: all 0.3s var(--ease-pop); position: relative; overflow: hidden;
+    }
+    .btn-primary:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 16px 40px rgba(255,184,77,0.55); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      padding: 1rem 2.2rem; border-radius: 14px; background: var(--bg-glass);
+      border: 1px solid var(--border); color: var(--text);
+      font-size: 1rem; font-weight: 600; text-decoration: none;
+      cursor: pointer; backdrop-filter: blur(10px); transition: all 0.3s ease;
+    }
+    .btn-secondary:hover { background: rgba(112,184,245,0.12); border-color: var(--blue); color: var(--blue); transform: translateY(-2px); }
+    .hero-stats { display: flex; gap: 3rem; flex-wrap: wrap; justify-content: center; animation: fadeUp 0.7s 0.4s ease both; }
+    .stat-val {
+      font-family: 'Space Grotesk', sans-serif; font-size: 2rem; font-weight: 800;
+      background: var(--grad-brand); -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
     .scroll-hint {
-      position: absolute;
-      bottom: 2rem;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.4rem;
-      color: var(--text-secondary);
-      font-size: 0.8rem;
-      animation: bounce 2s infinite;
+      position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      color: var(--text-muted); font-size: 0.75rem; animation: fadeUp 0.7s 0.8s ease both;
     }
-    @keyframes bounce {
-      0%, 100% { transform: translateX(-50%) translateY(0); }
-      50%       { transform: translateX(-50%) translateY(-8px); }
-    }
-    .features {
-      position: relative;
-      z-index: 10;
-      padding: 5rem 1.5rem;
-    }
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 1.5rem;
-      max-width: 1100px;
-      margin: 2.5rem auto 0;
-    }
+    .scroll-mouse { width: 22px; height: 34px; border: 2px solid var(--border); border-radius: 12px; display: flex; justify-content: center; padding-top: 5px; }
+    .scroll-dot { width: 3px; height: 8px; background: var(--blue); border-radius: 2px; animation: scrollDot 2s infinite; }
+    @keyframes scrollDot { 0%{transform:translateY(0);opacity:1;} 100%{transform:translateY(10px);opacity:0;} }
+
+    /* SECTIONS */
+    .section { position: relative; z-index: 10; padding: 6rem 1.5rem; }
+    .section-label { text-align: center; margin-bottom: 0.75rem; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--blue); }
+    .section-title { text-align: center; font-family: 'Space Grotesk', sans-serif; font-size: clamp(2rem,5vw,3.2rem); font-weight: 800; margin-bottom: 0.75rem; }
+    .section-sub { text-align: center; color: var(--text-muted); font-size: 1rem; max-width: 500px; margin: 0 auto 3.5rem; line-height: 1.7; }
+    .grad-text { background: var(--grad-hero); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+    /* FEATURES */
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(300px,1fr)); gap: 1.5rem; max-width: 1100px; margin: 0 auto; }
     .feature-card {
-      padding: 2rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border-glass);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-sm);
-      transition: var(--ease-pop);
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 2rem; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      transition: all 0.35s var(--ease-pop); position: relative; overflow: hidden; cursor: default;
     }
-    .feature-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); }
-    .feature-icon {
-      width: 52px; height: 52px;
-      border-radius: var(--radius-md);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 1.4rem;
-      color: white;
-      margin-bottom: 1.2rem;
+    .feature-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(circle at 30% 20%,rgba(112,184,245,0.08),transparent 60%);
+      opacity: 0; transition: opacity 0.3s ease;
     }
+    .feature-card:hover { transform: translateY(-8px); border-color: rgba(112,184,245,0.4); box-shadow: 0 20px 50px var(--shadow); }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-icon { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: white; margin-bottom: 1.25rem; }
     .feature-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
-    .feature-card p  { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; }
-    .landing-footer {
-      position: relative;
-      z-index: 10;
-      text-align: center;
-      padding: 2rem;
-      color: var(--text-secondary);
-      font-size: 0.85rem;
-      border-top: 1px solid var(--border-glass);
+    .feature-card p { color: var(--text-muted); font-size: 0.9rem; line-height: 1.65; }
+    .feature-tag { display: inline-block; margin-top: 1rem; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: rgba(112,184,245,0.12); color: var(--blue); }
+
+    /* STEPS */
+    .steps-wrap { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 2rem; max-width: 1000px; margin: 0 auto; position: relative; }
+    .steps-wrap::before { content: ''; position: absolute; top: 36px; left: 10%; right: 10%; height: 2px; background: linear-gradient(90deg,transparent,var(--blue),var(--purple),var(--mint),transparent); opacity: 0.35; }
+    .step { text-align: center; padding: 2rem 1.5rem; background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; transition: all 0.3s ease; }
+    .step:hover { transform: translateY(-5px); border-color: var(--blue); }
+    .step-num { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk',sans-serif; font-size: 1.3rem; font-weight: 800; color: white; margin: 0 auto 1.25rem; }
+    .step h4 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .step p  { font-size: 0.87rem; color: var(--text-muted); line-height: 1.6; }
+
+    /* TESTIMONIALS */
+    .testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(280px,1fr)); gap: 1.25rem; max-width: 1000px; margin: 0 auto; }
+    .tcard { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 1.75rem; backdrop-filter: blur(16px); transition: all 0.3s var(--ease-pop); cursor: default; }
+    .tcard:hover { transform: translateY(-5px) scale(1.01); border-color: rgba(112,184,245,0.35); box-shadow: 0 15px 40px var(--shadow); }
+    .tcard-quote { font-size: 0.92rem; line-height: 1.7; color: var(--text-muted); margin-bottom: 1.25rem; font-style: italic; }
+    .tcard-quote::before { content: '"'; font-size: 2rem; color: var(--blue); line-height: 0; vertical-align: -0.5rem; margin-right: 4px; }
+    .tcard-author { display: flex; align-items: center; gap: 0.75rem; }
+    .tcard-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 1rem; flex-shrink: 0; }
+    .tcard-name { font-weight: 700; font-size: 0.9rem; }
+    .tcard-role { font-size: 0.78rem; color: var(--text-muted); }
+    .stars { color: #FFB84D; font-size: 0.78rem; margin-top: 2px; }
+
+    /* CTA BANNER */
+    .cta-banner { margin: 0 auto; max-width: 800px; background: linear-gradient(135deg,rgba(112,184,245,0.1),rgba(184,169,232,0.1)); border: 1px solid rgba(112,184,245,0.2); border-radius: 28px; padding: 4rem 2rem; text-align: center; position: relative; overflow: hidden; }
+    .cta-banner::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 0%,rgba(112,184,245,0.12),transparent 60%); }
+    .cta-banner h2 { font-family: 'Space Grotesk',sans-serif; font-size: clamp(1.8rem,4vw,2.8rem); font-weight: 800; margin-bottom: 1rem; position: relative; z-index: 1; }
+    .cta-banner p { color: var(--text-muted); margin-bottom: 2rem; position: relative; z-index: 1; }
+    .cta-banner .btn-primary { position: relative; z-index: 1; }
+
+    /* FOOTER */
+    footer { position: relative; z-index: 10; border-top: 1px solid var(--border); padding: 4rem 2rem 2rem; }
+    .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3rem; max-width: 1100px; margin: 0 auto 3rem; }
+    .footer-brand p { color: var(--text-muted); font-size: 0.88rem; line-height: 1.7; margin-top: 1rem; max-width: 260px; }
+    .footer-col h5 { font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 1rem; }
+    .footer-col a { display: block; color: var(--text-muted); text-decoration: none; font-size: 0.88rem; margin-bottom: 0.6rem; transition: all 0.2s ease; position: relative; width: fit-content; }
+    .footer-col a::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 0; height: 1px; background: var(--blue); transition: width 0.2s ease; }
+    .footer-col a:hover { color: var(--blue); }
+    .footer-col a:hover::after { width: 100%; }
+    .newsletter-wrap { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+    .newsletter-input { flex: 1; padding: 0.6rem 1rem; background: var(--bg-glass); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 0.85rem; outline: none; transition: all 0.25s ease; }
+    .newsletter-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(112,184,245,0.15); }
+    .newsletter-input::placeholder { color: var(--text-muted); }
+    .newsletter-btn { padding: 0.6rem 1rem; background: var(--grad-brand); color: white; border: none; border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.25s ease; }
+    .newsletter-btn:hover { transform: scale(1.05); }
+    .footer-bottom { max-width: 1100px; margin: 0 auto; padding-top: 2rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; font-size: 0.82rem; color: var(--text-muted); }
+    .back-top { width: 40px; height: 40px; border-radius: 12px; background: var(--grad-brand); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; transition: all 0.3s var(--ease-pop); }
+    .back-top:hover { transform: translateY(-4px) scale(1.1); box-shadow: 0 8px 20px rgba(112,184,245,0.4); }
+
+    /* Animations */
+    @keyframes fadeUp { from{opacity:0;transform:translateY(24px);} to{opacity:1;transform:translateY(0);} }
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* Responsive */
+    @media(max-width:768px) {
+      nav { padding: 0 1rem; }
+      .nav-logo-text { display: none; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+      .steps-wrap::before { display: none; }
+    }
+    @media(max-width:480px) {
+      .footer-grid { grid-template-columns: 1fr; }
+      .hero-stats { gap: 1.5rem; }
     }
   </style>
 </head>
+<body>
+  <div id="cursor"></div>
+  <div id="cursor-glow"></div>
+  <canvas id="vv-canvas"></canvas>
 
-<body class="light">
-
-<!-- 3D scene canvas -->
-<canvas class="landing-canvas" id="vv-scene"></canvas>
-
-<!-- Dark/light toggle -->
-<button class="mode-toggle" onclick="toggleMode()" aria-label="Toggle theme">
-  <span class="toggle-icon">🌙</span>
-</button>
-
-<!-- Navigation -->
-<nav class="landing-nav">
-  <div class="landing-logo">
-    <div class="logo-icon"><i class="fas fa-vault"></i></div>
-    <span class="text-grad" style="font-size:1.2rem;font-weight:700;">VocabVault</span>
-  </div>
-  <div style="display:flex;gap:0.75rem;">
-    <a href="{% url 'accounts:login' %}"  class="btn btn-ghost">Login</a>
-    <a href="{% url 'accounts:signup' %}" class="btn btn-cta pulse-glow">Sign Up</a>
-  </div>
-</nav>
-
-<!-- Hero -->
-<section class="hero fade-in">
-  <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(112,184,245,0.12);
-              border:1px solid rgba(112,184,245,0.3);border-radius:999px;
-              padding:4px 14px;font-size:0.8rem;font-weight:600;color:var(--clr-blue-deep);">
-    ✨ Now learning German vocabulary
-  </div>
-
-  <h1>
-    <span class="text-grad">Secure</span> your words.<br>
-    Unlock your fluency.
-  </h1>
-
-  <p>
-    Build your personal German vocabulary vault. Add words, track progress,
-    practice with flashcards and quizzes — all in one cozy, immersive space.
-  </p>
-
-  <div class="hero-ctas">
-    <a href="{% url 'accounts:signup' %}" class="btn btn-cta pulse-glow">
-      <i class="fas fa-rocket"></i> Get Started Free
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-logo">
+      <div class="nav-logo-icon"><i class="fas fa-vault"></i></div>
+      <span class="nav-logo-text">VocabVault</span>
     </a>
-    <a href="#features" class="btn btn-ghost">
-      <i class="fas fa-play-circle"></i> See Features
-    </a>
-  </div>
+    <div class="nav-right">
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+      <a href="{% url 'accounts:login' %}"  class="nav-btn nav-btn-ghost">Login</a>
+      <a href="{% url 'accounts:signup' %}" class="nav-btn nav-btn-cta">Sign Up →</a>
+    </div>
+  </nav>
 
-  <!-- Mini stats -->
-  <div style="display:flex;gap:2.5rem;margin-top:1rem;flex-wrap:wrap;justify-content:center;">
-    {% for label, val in stats %}
-      <div style="text-align:center;">
-        <div style="font-size:1.8rem;font-weight:800;color:var(--clr-blue);">{{ val }}</div>
-        <div style="font-size:0.8rem;color:var(--text-secondary);">{{ label }}</div>
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge"><span>✦</span> Vocabulary learning, reimagined</div>
+    <h1><span class="grad">Secure</span> your words.<br>Unlock your <span class="grad">fluency.</span></h1>
+    <p class="hero-sub">Build your personal vault of vocabulary. Add words, track progress, practice with smart flashcards — all inside a cozy, immersive space.</p>
+    <div class="hero-ctas">
+      <a href="{% url 'accounts:signup' %}" class="btn-primary"><i class="fas fa-rocket"></i> Start for Free</a>
+      <a href="#features" class="btn-secondary"><i class="fas fa-play-circle"></i> See Features</a>
+    </div>
+    <div class="hero-stats">
+      {% for label, val in stats %}
+        <div><div class="stat-val">{{ val }}</div><div class="stat-label">{{ label }}</div></div>
+      {% endfor %}
+    </div>
+    <div class="scroll-hint">
+      <div class="scroll-mouse"><div class="scroll-dot"></div></div>
+      <span>Scroll to explore</span>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <p class="section-label">What you get</p>
+    <h2 class="section-title">Everything you need to <span class="grad-text">master language</span></h2>
+    <p class="section-sub">Six powerful features. Zero fluff. All designed to keep you learning.</p>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#70B8F5,#4A7C9D);"><i class="fas fa-vault"></i></div>
+        <h3>Vocabulary Vault</h3>
+        <p>Your personal dictionary. Add words with translations, definitions, example sentences, and colour-coded tags.</p>
+        <span class="feature-tag">Available now</span>
       </div>
-    {% endfor %}
-  </div>
+      <div class="feature-card reveal" style="transition-delay:.1s">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#7ED8C7,#4A7C9D);"><i class="fas fa-clone"></i></div>
+        <h3>Smart Flashcards</h3>
+        <p>Spaced-repetition flashcards that adapt to your weak spots. Study smarter, not longer.</p>
+        <span class="feature-tag" style="background:rgba(126,216,198,.15);color:#7ED8C7;">Coming soon</span>
+      </div>
+      <div class="feature-card reveal" style="transition-delay:.2s">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#FFB84D,#FF9A56);"><i class="fas fa-gamepad"></i></div>
+        <h3>XP Quizzes</h3>
+        <p>Gamified quizzes with XP rewards. Level up, earn badges, and track your streak every day.</p>
+        <span class="feature-tag" style="background:rgba(255,184,77,.15);color:#FFB84D;">Coming soon</span>
+      </div>
+      <div class="feature-card reveal" style="transition-delay:.3s">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#B8A9E8,#70B8F5);"><i class="fas fa-sun"></i></div>
+        <h3>Daily Word</h3>
+        <p>A personalised word of the day, chosen from your vault based on what you need most.</p>
+        <span class="feature-tag" style="background:rgba(184,169,232,.15);color:#B8A9E8;">Coming soon</span>
+      </div>
+      <div class="feature-card reveal" style="transition-delay:.4s">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#F472B6,#B8A9E8);"><i class="fas fa-chart-line"></i></div>
+        <h3>Progress Analytics</h3>
+        <p>Beautiful charts showing your learning journey. Spot patterns, celebrate milestones.</p>
+        <span class="feature-tag" style="background:rgba(244,114,182,.15);color:#F472B6;">Coming soon</span>
+      </div>
+      <div class="feature-card reveal" style="transition-delay:.5s">
+        <div class="feature-icon" style="background:linear-gradient(135deg,#FF9A56,#F472B6);"><i class="fas fa-mobile-alt"></i></div>
+        <h3>Responsive & Beautiful</h3>
+        <p>Mobile-first, dark/light mode, 3D atmosphere. Learning should feel as good as it works.</p>
+        <span class="feature-tag" style="background:rgba(255,154,86,.15);color:#FF9A56;">Always on</span>
+      </div>
+    </div>
+  </section>
 
-  <div class="scroll-hint">
-    <span>Explore</span>
-    <i class="fas fa-chevron-down"></i>
-  </div>
-</section>
+  <!-- HOW IT WORKS -->
+  <section class="section" style="background:linear-gradient(180deg,transparent,rgba(112,184,245,0.04),transparent);">
+    <p class="section-label">Simple process</p>
+    <h2 class="section-title">How it works</h2>
+    <p class="section-sub">From zero to fluent in four simple steps.</p>
+    <div class="steps-wrap">
+      <div class="step reveal">
+        <div class="step-num" style="background:linear-gradient(135deg,#70B8F5,#4A7C9D);">1</div>
+        <h4>Create your account</h4>
+        <p>Sign up in seconds. No credit card. No nonsense. Just you and your words.</p>
+      </div>
+      <div class="step reveal" style="transition-delay:.15s">
+        <div class="step-num" style="background:linear-gradient(135deg,#7ED8C7,#70B8F5);">2</div>
+        <h4>Build your vault</h4>
+        <p>Add words as you encounter them. Tag, categorise, and annotate your way.</p>
+      </div>
+      <div class="step reveal" style="transition-delay:.3s">
+        <div class="step-num" style="background:linear-gradient(135deg,#B8A9E8,#7ED8C7);">3</div>
+        <h4>Practice daily</h4>
+        <p>Flashcards and quizzes adapt to your progress. Five minutes a day is all it takes.</p>
+      </div>
+      <div class="step reveal" style="transition-delay:.45s">
+        <div class="step-num" style="background:linear-gradient(135deg,#FFB84D,#B8A9E8);">4</div>
+        <h4>Unlock fluency</h4>
+        <p>Watch your XP grow. Hit streaks. Become the German speaker you set out to be.</p>
+      </div>
+    </div>
+  </section>
 
-<!-- Features -->
-<section class="features" id="features">
-  <div style="text-align:center;">
-    <h2 style="font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;" class="text-grad">Powerful Features</h2>
-    <p style="color:var(--text-secondary);margin-top:0.5rem;">Everything you need to master vocabulary, beautifully.</p>
-  </div>
+  <!-- TESTIMONIALS -->
+  <section class="section">
+    <p class="section-label">Real learners</p>
+    <h2 class="section-title">What people are saying</h2>
+    <p class="section-sub">Thousands of learners trust VocabVault to grow their German vocabulary.</p>
+    <div class="testimonials-grid">
+      <div class="tcard reveal">
+        <p class="tcard-quote">VocabVault completely changed how I approach German. The vault concept makes everything so satisfying — I actually want to add more words.</p>
+        <div class="tcard-author">
+          <div class="tcard-avatar" style="background:linear-gradient(135deg,#70B8F5,#4A7C9D);">S</div>
+          <div><div class="tcard-name">Sarah Chen</div><div class="tcard-role">German student, B1</div><div class="stars">★★★★★</div></div>
+        </div>
+      </div>
+      <div class="tcard reveal" style="transition-delay:.15s">
+        <p class="tcard-quote">The tagging system is genius. I organise everything by chapter and difficulty — revision is 10x easier than any app I've tried.</p>
+        <div class="tcard-author">
+          <div class="tcard-avatar" style="background:linear-gradient(135deg,#7ED8C7,#70B8F5);">M</div>
+          <div><div class="tcard-name">Marcus Weber</div><div class="tcard-role">Language enthusiast</div><div class="stars">★★★★★</div></div>
+        </div>
+      </div>
+      <div class="tcard reveal" style="transition-delay:.3s">
+        <p class="tcard-quote">Most learning apps feel like homework. VocabVault feels like a cozy place I actually want to spend time in. Absolutely love it.</p>
+        <div class="tcard-author">
+          <div class="tcard-avatar" style="background:linear-gradient(135deg,#B8A9E8,#7ED8C7);">A</div>
+          <div><div class="tcard-name">Anna Müller</div><div class="tcard-role">Beginner learner, A2</div><div class="stars">★★★★½</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <div class="features-grid">
-    <div class="feature-card">
-      <div class="feature-icon" style="background:var(--grad-brand);"><i class="fas fa-vault"></i></div>
-      <h3>Vocabulary Vault</h3>
-      <p>Add German words with translations, definitions, example sentences, and custom tags. Your personal dictionary.</p>
+  <!-- CTA BANNER -->
+  <section class="section" style="padding-bottom:8rem;">
+    <div class="cta-banner reveal">
+      <h2>Ready to secure your words?</h2>
+      <p>Join thousands of learners building their vocabulary vault today.</p>
+      <a href="{% url 'accounts:signup' %}" class="btn-primary" style="font-size:1.05rem;padding:1.1rem 2.5rem;">
+        <i class="fas fa-rocket"></i> Create Free Account
+      </a>
     </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:linear-gradient(135deg,var(--clr-mint),var(--clr-purple));"><i class="fas fa-clone"></i></div>
-      <h3>Flashcards</h3>
-      <p>Smart spaced-repetition flashcards that adapt to what you need to review most.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:var(--grad-cta);"><i class="fas fa-gamepad"></i></div>
-      <h3>XP Quizzes</h3>
-      <p>Gamified quizzes with XP rewards. Challenge yourself and watch your level grow.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:linear-gradient(135deg,#B8A9E8,#70B8F5);"><i class="fas fa-sun"></i></div>
-      <h3>Daily Word</h3>
-      <p>A personalised word of the day picked from your vault — the one you need to see most.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:linear-gradient(135deg,#FF9A56,#FFB84D);"><i class="fas fa-chart-line"></i></div>
-      <h3>Progress Tracking</h3>
-      <p>Visual analytics on your learning journey. Spot weak areas and celebrate wins.</p>
-    </div>
-    <div class="feature-card">
-      <div class="feature-icon" style="background:linear-gradient(135deg,#7ED8C7,#4A7C9D);"><i class="fas fa-mobile-alt"></i></div>
-      <h3>Responsive & Beautiful</h3>
-      <p>Mobile-first design with dark/light mode and a cozy 3D atmosphere.</p>
-    </div>
-  </div>
-</section>
+  </section>
 
-<!-- Footer -->
-<footer class="landing-footer">
-  <p>© 2025 VocabVault &nbsp;·&nbsp; Made with ❤️ for language learners</p>
-</footer>
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="nav-logo">
+          <div class="nav-logo-icon"><i class="fas fa-vault"></i></div>
+          <span class="nav-logo-text">VocabVault</span>
+        </div>
+        <p>Secure your words. Unlock your fluency. The most immersive way to master German vocabulary.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Product</h5>
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="{% url 'accounts:signup' %}">Sign Up</a>
+        <a href="{% url 'accounts:login' %}">Login</a>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <a href="#">About</a>
+        <a href="#">Blog</a>
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+      </div>
+      <div class="footer-col">
+        <h5>Stay updated</h5>
+        <p style="font-size:.82rem;color:var(--text-muted);margin-bottom:.75rem;">Get learning tips weekly.</p>
+        <div class="newsletter-wrap">
+          <input type="email" class="newsletter-input" placeholder="you@email.com" />
+          <button class="newsletter-btn"><i class="fas fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 VocabVault · Made with ❤️ for language learners</span>
+      <button class="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fas fa-arrow-up"></i></button>
+    </div>
+  </footer>
 
-<!-- Three.js + scene -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="{% static 'js/scene.js' %}"></script>
-<script src="{% static 'js/theme.js' %}"></script>
-<script>
-  window.addEventListener("load", () => {
-    const canvas = document.getElementById("vv-scene");
-    if (canvas) {
-      canvas.width  = window.innerWidth;
-      canvas.height = window.innerHeight;
-      VVScene.init("vv-scene");
-    }
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+  // ── Cursor ─────────────────────────────────────────────────────────────────
+  const cursor = document.getElementById('cursor');
+  const cursorGlow = document.getElementById('cursor-glow');
+  let mx=0,my=0,gx=0,gy=0;
+  document.addEventListener('mousemove',e=>{
+    mx=e.clientX; my=e.clientY;
+    cursor.style.left=mx+'px'; cursor.style.top=my+'px';
+  });
+  (function animGlow(){
+    gx+=(mx-gx)*0.08; gy+=(my-gy)*0.08;
+    cursorGlow.style.left=gx+'px'; cursorGlow.style.top=gy+'px';
+    requestAnimationFrame(animGlow);
+  })();
+  document.querySelectorAll('a,button').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{cursor.style.width='34px';cursor.style.height='34px';cursor.style.background='rgba(255,184,77,0.85)';});
+    el.addEventListener('mouseleave',()=>{cursor.style.width='18px';cursor.style.height='18px';cursor.style.background='rgba(112,184,245,0.85)';});
   });
 
-  const _origToggle = window.toggleMode;
-  window.toggleMode = function () {
-    _origToggle();
-    VVScene.destroy();
-    setTimeout(() => VVScene.init("vv-scene"), 100);
-  };
-</script>
+  // ── Theme ──────────────────────────────────────────────────────────────────
+  const html=document.documentElement;
+  const toggleBtn=document.getElementById('themeToggle');
+  const saved=localStorage.getItem('vv-theme')||'dark';
+  html.setAttribute('data-theme',saved);
+  toggleBtn.textContent=saved==='dark'?'🌙':'☀️';
+  toggleBtn.addEventListener('click',()=>{
+    const next=html.getAttribute('data-theme')==='dark'?'light':'dark';
+    html.setAttribute('data-theme',next);
+    toggleBtn.textContent=next==='dark'?'🌙':'☀️';
+    localStorage.setItem('vv-theme',next);
+  });
 
+  // ── Scroll reveal ──────────────────────────────────────────────────────────
+  const observer=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});
+  },{threshold:0.12});
+  document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+  // ── Three.js scene ─────────────────────────────────────────────────────────
+  const WORDS=['Hallo','Lernen','Wort','Sprache','Freund','Reise','Musik','Liebe',
+    'Wasser','Haus','Zeit','Blume','Sonne','Stern','Erfolg','Wissen',
+    'Herz','Licht','Kraft','Traum','Schule','Buch','Nacht','Tag','Kind'];
+  const PALETTE=['#70B8F5','#B8A9E8','#7ED8C7','#FFB84D','#F472B6','#A8D0F7'];
+
+  const canvas3d=document.getElementById('vv-canvas');
+  const renderer=new THREE.WebGLRenderer({canvas:canvas3d,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setClearColor(0x000000,0);
+
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);
+  camera.position.z=12;
+
+  let mouseX=0,mouseY=0;
+  document.addEventListener('mousemove',e=>{
+    mouseX=(e.clientX/innerWidth-0.5)*2;
+    mouseY=(e.clientY/innerHeight-0.5)*2;
+  });
+
+  function makeSprite(text,color){
+    const c=document.createElement('canvas');
+    c.width=256;c.height=64;
+    const ctx=c.getContext('2d');
+    ctx.font='bold 26px "Courier New",monospace';
+    ctx.fillStyle=color; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.shadowColor=color; ctx.shadowBlur=14;
+    ctx.fillText(text,128,32);
+    const tex=new THREE.CanvasTexture(c);
+    const mat=new THREE.SpriteMaterial({map:tex,transparent:true,opacity:0.6});
+    const s=new THREE.Sprite(mat); s.scale.set(2.8,0.7,1); return s;
+  }
+
+  const particles=[];
+  WORDS.forEach(word=>{
+    const color=PALETTE[Math.floor(Math.random()*PALETTE.length)];
+    const sprite=makeSprite(word,color);
+    const phi=Math.acos(2*Math.random()-1);
+    const theta=Math.random()*Math.PI*2;
+    const r=5+Math.random()*4;
+    sprite.position.set(r*Math.sin(phi)*Math.cos(theta),r*Math.sin(phi)*Math.sin(theta),r*Math.cos(phi)-5);
+    sprite.userData={
+      baseY:sprite.position.y,speed:0.3+Math.random()*0.5,
+      phase:Math.random()*Math.PI*2,orbitAngle:theta,
+      orbitR:r*Math.sin(phi),orbitSpeed:(Math.random()-0.5)*0.003
+    };
+    scene.add(sprite); particles.push(sprite);
+  });
+
+  for(let i=0;i<22;i++){
+    const s=0.06+Math.random()*0.1;
+    const geo=new THREE.BoxGeometry(s,s,s);
+    const col=PALETTE[Math.floor(Math.random()*PALETTE.length)];
+    const mat=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.3});
+    const cube=new THREE.Mesh(geo,mat);
+    cube.position.set((Math.random()-0.5)*16,(Math.random()-0.5)*12,(Math.random()-0.5)*6-6);
+    cube.userData={rx:(Math.random()-0.5)*0.025,ry:(Math.random()-0.5)*0.025,baseY:cube.position.y,phase:Math.random()*Math.PI*2,speed:0.2+Math.random()*0.4};
+    scene.add(cube); particles.push(cube);
+  }
+
+  (function animate(){
+    requestAnimationFrame(animate);
+    const t=performance.now()*0.001;
+    camera.position.x+=(mouseX*1.5-camera.position.x)*0.03;
+    camera.position.y+=(-mouseY*1.0-camera.position.y)*0.03;
+    camera.lookAt(scene.position);
+    particles.forEach(p=>{
+      const d=p.userData;
+      if(p.isSprite){
+        d.orbitAngle+=d.orbitSpeed;
+        p.position.x=Math.cos(d.orbitAngle)*d.orbitR;
+        p.position.y=d.baseY+Math.sin(t*d.speed+d.phase)*0.5;
+        p.material.opacity=0.45+0.2*Math.sin(t*d.speed*0.7+d.phase);
+      } else {
+        p.rotation.x+=d.rx; p.rotation.y+=d.ry;
+        p.position.y=d.baseY+Math.sin(t*d.speed+d.phase)*0.35;
+      }
+    });
+    scene.rotation.y=Math.sin(t*0.04)*0.08;
+    renderer.render(scene,camera);
+  })();
+
+  window.addEventListener('resize',()=>{
+    renderer.setSize(innerWidth,innerHeight);
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+  });
+  </script>
 </body>
 </html>
